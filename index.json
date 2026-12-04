@@ -5197,16 +5197,43 @@
       "name": "xAI",
       "icon": "XAI",
       "description": {
-        "en": "xAI Grok Imagine video generation (text-to-video, image-to-video, reference-to-video, video editing, and video extension)",
-        "zh": "xAI Grok Imagine 视频生成（文生视频、图生视频、参考生视频、视频编辑、视频延长）"
+        "en": "xAI Grok Imagine image generation, image editing and video generation",
+        "zh": "xAI Grok Imagine 图片生成、图片编辑和视频生成"
       },
       "routes": [
+        {
+          "method": "POST",
+          "path": "/v1/images/generations",
+          "type": "submit",
+          "decode": "createImage",
+          "render": "imageResult",
+          "retainResult": false,
+          "models": [
+            "grok-imagine-image-2.0"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/v1/images/edits",
+          "type": "submit",
+          "decode": "editImage",
+          "render": "imageResult",
+          "retainResult": false,
+          "models": [
+            "grok-imagine-image-2.0"
+          ]
+        },
         {
           "method": "POST",
           "path": "/v1/videos/generations",
           "type": "submit",
           "decode": "createGeneration",
-          "render": "videoCreated"
+          "render": "videoCreated",
+          "models": [
+            "grok-imagine-video",
+            "grok-imagine-video-1.5",
+            "grok-imagine-video-1.5-lite"
+          ]
         },
         {
           "method": "POST",
@@ -5239,6 +5266,11 @@
       "protocols": [
         {
           "name": "openai_responses",
+          "models": [
+            "grok-imagine-video",
+            "grok-imagine-video-1.5",
+            "grok-imagine-video-1.5-lite"
+          ],
           "supports": [
             "stream",
             "sync",
@@ -5246,10 +5278,33 @@
           ]
         },
         {
-          "name": "openai_video"
+          "name": "openai_video",
+          "models": [
+            "grok-imagine-video",
+            "grok-imagine-video-1.5",
+            "grok-imagine-video-1.5-lite"
+          ]
+        },
+        {
+          "name": "openai_image",
+          "models": [
+            "grok-imagine-image-2.0"
+          ]
         }
       ],
       "usageSchema": {
+        "image_count": {
+          "type": "number",
+          "unit": "count",
+          "unitLabel": {
+            "en": "image",
+            "zh": "张"
+          },
+          "description": {
+            "en": "Output image unit price",
+            "zh": "输出图片单价"
+          }
+        },
         "input_images": {
           "type": "number",
           "unit": "count",
@@ -5278,15 +5333,29 @@
             "zh": "被内容审核拦截"
           }
         },
+        "quality": {
+          "enum": [
+            "none",
+            "low",
+            "medium"
+          ],
+          "description": {
+            "en": "Output image quality",
+            "zh": "输出图片质量"
+          }
+        },
         "resolution": {
           "enum": [
             "480p",
             "720p",
-            "1080p"
+            "1080p",
+            "1k",
+            "1.5k",
+            "2k"
           ],
           "description": {
-            "en": "Output video resolution",
-            "zh": "输出视频分辨率"
+            "en": "Output resolution",
+            "zh": "输出分辨率"
           }
         },
         "seconds": {
@@ -5302,9 +5371,11 @@
         {
           "label": "1.5 480p 8s",
           "facts": {
+            "image_count": 0,
             "input_images": 0,
             "input_video_seconds": 0,
             "moderated": false,
+            "quality": "none",
             "resolution": "480p",
             "seconds": 8
           }
@@ -5312,9 +5383,11 @@
         {
           "label": "1.5 1080p 8s · image",
           "facts": {
+            "image_count": 0,
             "input_images": 1,
             "input_video_seconds": 0,
             "moderated": false,
+            "quality": "none",
             "resolution": "1080p",
             "seconds": 8
           }
@@ -5322,9 +5395,11 @@
         {
           "label": "edit 8s · 720p",
           "facts": {
+            "image_count": 0,
             "input_images": 0,
             "input_video_seconds": 8,
             "moderated": false,
+            "quality": "none",
             "resolution": "720p",
             "seconds": 8
           }
@@ -5332,15 +5407,102 @@
         {
           "label": "480p 8s · blocked",
           "facts": {
+            "image_count": 0,
             "input_images": 0,
             "input_video_seconds": 0,
             "moderated": true,
+            "quality": "none",
             "resolution": "480p",
             "seconds": 8
+          }
+        },
+        {
+          "label": "1k low",
+          "facts": {
+            "image_count": 1,
+            "input_images": 0,
+            "input_video_seconds": 0,
+            "moderated": false,
+            "quality": "low",
+            "resolution": "1k",
+            "seconds": 0
           }
         }
       ],
       "usageProfiles": [
+        {
+          "models": [
+            "grok-imagine-image-2.0"
+          ],
+          "schema": {
+            "image_count": {
+              "type": "number",
+              "unit": "count",
+              "unitLabel": {
+                "en": "image",
+                "zh": "张"
+              },
+              "description": {
+                "en": "Output image unit price",
+                "zh": "输出图片单价"
+              }
+            },
+            "input_images": {
+              "type": "number",
+              "unit": "count",
+              "unitLabel": {
+                "en": "image",
+                "zh": "张",
+                "zh-TW": "張"
+              },
+              "description": {
+                "en": "Input image unit price",
+                "zh": "输入图片单价"
+              }
+            },
+            "quality": {
+              "enum": [
+                "low",
+                "medium"
+              ],
+              "description": {
+                "en": "Output image quality",
+                "zh": "输出图片质量"
+              }
+            },
+            "resolution": {
+              "enum": [
+                "1k",
+                "1.5k",
+                "2k"
+              ],
+              "description": {
+                "en": "Output image resolution",
+                "zh": "输出图片分辨率"
+              }
+            }
+          },
+          "examples": [
+            {
+              "label": "1k low",
+              "facts": {
+                "image_count": 1,
+                "input_images": 0,
+                "quality": "low",
+                "resolution": "1k"
+              }
+            },
+            {
+              "label": "2k medium · edit",
+              "facts": {
+                "image_count": 1,
+                "input_images": 2,
+                "quality": "medium",
+                "resolution": "2k"
+              }
+            }
+          ]
+        },
         {
           "models": [
             "grok-imagine-video"
@@ -5538,13 +5700,45 @@
       "models": [
         "grok-imagine-video",
         "grok-imagine-video-1.5",
-        "grok-imagine-video-1.5-lite"
+        "grok-imagine-video-1.5-lite",
+        "grok-imagine-image-2.0"
       ],
       "task": true,
       "provider": false,
       "transform": false,
-      "latest": "1.2.0",
+      "latest": "1.3.0",
       "versions": [
+        {
+          "version": "1.3.0",
+          "path": "plugins/tasks/xai/1.3.0/plugin.js",
+          "sha256": "1e71a8a2870ceecf73bf9afa3e1aa1b7e79705163b11494f01235873d320cf8f",
+          "minApiVersion": 1,
+          "kind": "task",
+          "allowedHosts": [
+            "vidgen.x.ai"
+          ],
+          "baseUrl": "https://api.x.ai",
+          "readme": {
+            "path": "plugins/tasks/xai/README.md",
+            "sha256": "ddb9df0d498b00f5facb48cba548a4b3b285af0c2083b0acecacaa2e78190152",
+            "translations": {
+              "zh-CN": {
+                "path": "plugins/tasks/xai/README.zh-CN.md",
+                "sha256": "445e6cf26c33073f75ef5939f59a207513b8e1030591456c4dee8f47ebdd246f"
+              }
+            }
+          },
+          "changelog": {
+            "path": "plugins/tasks/xai/1.3.0/CHANGELOG.md",
+            "sha256": "1f230443067a8f062ba1cd7b701f4979ac25f47ad29f5f2056aa118ea7de9d5c",
+            "translations": {
+              "zh-CN": {
+                "path": "plugins/tasks/xai/1.3.0/CHANGELOG.zh-CN.md",
+                "sha256": "f8d39f86cd4eaac1a89a2d1931aa755d83c33705e121f9c8dcf58d7dd9a2b5ff"
+              }
+            }
+          }
+        },
         {
           "version": "1.2.0",
           "path": "plugins/tasks/xai/1.2.0/plugin.js",
@@ -5557,11 +5751,11 @@
           "baseUrl": "https://api.x.ai",
           "readme": {
             "path": "plugins/tasks/xai/README.md",
-            "sha256": "c153b4433636f48f80065bb9f1a13929dee66ed0d300d601836f7e66d85205b9",
+            "sha256": "ddb9df0d498b00f5facb48cba548a4b3b285af0c2083b0acecacaa2e78190152",
             "translations": {
               "zh-CN": {
                 "path": "plugins/tasks/xai/README.zh-CN.md",
-                "sha256": "79055e07e4669c13ea4de349f0f3c3fba6a42efe8c56c1a1c3bde8e3b6767dc3"
+                "sha256": "445e6cf26c33073f75ef5939f59a207513b8e1030591456c4dee8f47ebdd246f"
               }
             }
           },
@@ -5588,11 +5782,11 @@
           "baseUrl": "https://api.x.ai",
           "readme": {
             "path": "plugins/tasks/xai/README.md",
-            "sha256": "c153b4433636f48f80065bb9f1a13929dee66ed0d300d601836f7e66d85205b9",
+            "sha256": "ddb9df0d498b00f5facb48cba548a4b3b285af0c2083b0acecacaa2e78190152",
             "translations": {
               "zh-CN": {
                 "path": "plugins/tasks/xai/README.zh-CN.md",
-                "sha256": "79055e07e4669c13ea4de349f0f3c3fba6a42efe8c56c1a1c3bde8e3b6767dc3"
+                "sha256": "445e6cf26c33073f75ef5939f59a207513b8e1030591456c4dee8f47ebdd246f"
               }
             }
           },
@@ -5616,11 +5810,11 @@
           "baseUrl": "https://api.x.ai",
           "readme": {
             "path": "plugins/tasks/xai/README.md",
-            "sha256": "c153b4433636f48f80065bb9f1a13929dee66ed0d300d601836f7e66d85205b9",
+            "sha256": "ddb9df0d498b00f5facb48cba548a4b3b285af0c2083b0acecacaa2e78190152",
             "translations": {
               "zh-CN": {
                 "path": "plugins/tasks/xai/README.zh-CN.md",
-                "sha256": "79055e07e4669c13ea4de349f0f3c3fba6a42efe8c56c1a1c3bde8e3b6767dc3"
+                "sha256": "445e6cf26c33073f75ef5939f59a207513b8e1030591456c4dee8f47ebdd246f"
               }
             }
           },
@@ -5644,11 +5838,11 @@
           "baseUrl": "https://api.x.ai",
           "readme": {
             "path": "plugins/tasks/xai/README.md",
-            "sha256": "c153b4433636f48f80065bb9f1a13929dee66ed0d300d601836f7e66d85205b9",
+            "sha256": "ddb9df0d498b00f5facb48cba548a4b3b285af0c2083b0acecacaa2e78190152",
             "translations": {
               "zh-CN": {
                 "path": "plugins/tasks/xai/README.zh-CN.md",
-                "sha256": "79055e07e4669c13ea4de349f0f3c3fba6a42efe8c56c1a1c3bde8e3b6767dc3"
+                "sha256": "445e6cf26c33073f75ef5939f59a207513b8e1030591456c4dee8f47ebdd246f"
               }
             }
           },

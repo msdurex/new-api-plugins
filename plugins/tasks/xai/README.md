@@ -4,7 +4,7 @@ translations:
 ---
 # xAI
 
-Generates, edits and extends videos with xAI's Grok Imagine models.
+Generate and edit images, and generate, edit and extend videos with xAI's Grok Imagine models.
 
 ## Channel setup
 
@@ -17,6 +17,8 @@ Generates, edits and extends videos with xAI's Grok Imagine models.
 
 | Endpoint | What it does | Models |
 | --- | --- | --- |
+| `POST /v1/images/generations` | Generate images from a prompt | `grok-imagine-image-2.0` |
+| `POST /v1/images/edits` | Edit one image or combine up to five reference images | `grok-imagine-image-2.0` |
 | `POST /v1/videos/generations` | Text to video, image to video and reference to video, with xAI's own request body | `grok-imagine-video`, `grok-imagine-video-1.5`, `grok-imagine-video-1.5-lite` |
 | `POST /v1/videos/edits` | Edits a video with a prompt | `grok-imagine-video` |
 | `POST /v1/videos/extensions` | Extends a video | `grok-imagine-video` |
@@ -29,6 +31,10 @@ Clients poll a task from an xAI path at `GET /v1/videos/{request_id}`. The reply
 For a task from `POST /v1/videos`, the same path returns the OpenAI video object, and clients download the file from `GET /v1/videos/{task_id}/content`. A finished Responses result contains a gateway link to the video.
 
 ## Billing
+
+For `grok-imagine-image-2.0`, configure task pricing as the output count (`image_count`) times the price for its `resolution` and `quality`, plus the reference count (`input_images`) times the input image price. The gateway reserves for the requested outputs and settles on the images returned. Outputs explicitly marked as withheld by xAI moderation also count toward the charge. Each reference is counted once per edit request.
+
+Set an output price for each combination of `1k`, `1.5k` and `2k` with `low` and `medium`. The default resolution is `1k`. With omitted or automatic quality, the plugin requests `low` for generation and `medium` for edits. [xAI image pricing](https://docs.grok.com/developers/models/grok-imagine-image-2.0)
 
 The price fields depend on the model. `grok-imagine-video` has five, and the 1.5 models have all but the input video price.
 
@@ -56,6 +62,7 @@ curl https://your-gateway.example.com/v1/videos/{request_id} \
 
 ## Limits
 
+- Image calls return synchronously as URLs or base64. Request 1–10 outputs with `n`. For edits send `image` or `images` in JSON, or upload files in multipart `image` or `image[]` fields. Masks, streaming and deferred image jobs are unsupported.
 - `grok-imagine-video` renders `480p` and `720p`. The 1.5 models also render `1080p`. Reference to video renders `480p` or `720p`.
 - A generation lasts 1 to 15 seconds. An extension adds 2 to 10 seconds.
 - Images and videos are passed as URLs or base64 data URLs. Requests with `file_id` or `storage_options` are rejected.

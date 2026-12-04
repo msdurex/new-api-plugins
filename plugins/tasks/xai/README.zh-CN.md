@@ -3,7 +3,7 @@ locale: zh-CN
 ---
 # xAI
 
-使用 xAI 的 Grok Imagine 模型生成、编辑和延长视频。
+使用 xAI 的 Grok Imagine 模型生成和编辑图片，以及生成、编辑和延长视频。
 
 ## 渠道设置
 
@@ -16,6 +16,8 @@ locale: zh-CN
 
 | 接口 | 用途 | 模型 |
 | --- | --- | --- |
+| `POST /v1/images/generations` | 根据提示词生成图片 | `grok-imagine-image-2.0` |
+| `POST /v1/images/edits` | 编辑单张图片，或组合最多五张参考图 | `grok-imagine-image-2.0` |
 | `POST /v1/videos/generations` | 文生视频、图生视频和参考图生视频，使用 xAI 原生请求体 | `grok-imagine-video`、`grok-imagine-video-1.5`、`grok-imagine-video-1.5-lite` |
 | `POST /v1/videos/edits` | 按提示词编辑视频 | `grok-imagine-video` |
 | `POST /v1/videos/extensions` | 延长视频 | `grok-imagine-video` |
@@ -28,6 +30,10 @@ xAI 原生路径按 xAI 的格式返回。这些路径加上 `/xai` 前缀也能
 `POST /v1/videos` 创建的任务在同一路径返回 OpenAI 视频对象，视频从 `GET /v1/videos/{task_id}/content` 下载。Responses 的结果里带有网关提供的视频链接。
 
 ## 计费
+
+为 `grok-imagine-image-2.0` 设置任务计费时，用实际输出张数（`image_count`）乘以对应分辨率（`resolution`）和质量（`quality`）的单价，再加上参考图张数（`input_images`）乘以输入图片单价。网关按请求张数预扣，按返回张数结算。xAI 明确标为审核拦截的输出也计费。每张参考图在一次编辑请求中计一次。
+
+输出价格分六档，分别对应 `1k`、`1.5k`、`2k` 三种分辨率和 `low`、`medium` 两种质量。默认分辨率为 `1k`。质量留空或选自动时，插件生图使用 `low`，改图使用 `medium`。[xAI 图片定价](https://docs.grok.com/developers/models/grok-imagine-image-2.0)
 
 价格字段因模型而异。`grok-imagine-video` 有五个，1.5 系列模型有除输入视频单价以外的四个。
 
@@ -55,6 +61,7 @@ curl https://your-gateway.example.com/v1/videos/{request_id} \
 
 ## 限制
 
+- 图片接口同步返回 URL 或 base64。用 `n` 指定生成 1 至 10 张图。改图时可用 JSON 的 `image` 或 `images` 传参考图，也可用 multipart 的 `image` 或 `image[]` 字段上传。图片接口暂不支持蒙版、流式返回和异步任务。
 - `grok-imagine-video` 支持 `480p` 和 `720p`，1.5 系列模型还支持 `1080p`。参考图生视频只支持 `480p` 和 `720p`。
 - 生成视频时长为 1 到 15 秒，延长视频每次增加 2 到 10 秒。
 - 图片和视频用 URL 或 base64 data URL 传入。带 `file_id` 或 `storage_options` 的请求会被拒绝。
