@@ -26,6 +26,15 @@ locale: zh-CN
 | `POST /api/v3/images/generations` | 用方舟原生请求体生成图片。带 `stream: true` 时按方舟的推送顺序流式返回图片。 | Seedream 模型 |
 
 Seedance 模型有 `doubao-seedance-1-0-pro-250528`、`doubao-seedance-1-0-lite-t2v`、`doubao-seedance-1-0-lite-i2v`、`doubao-seedance-1-5-pro-251215`、`doubao-seedance-2-0-260128`、`doubao-seedance-2-0-fast-260128`、`doubao-seedance-2-0-mini-260615` 和 `doubao-seedance-2-5-260628`。
+
+以下三款模型也支持文本、首帧图片和参考视频输入。
+
+| 模型 ID | 输出分辨率 |
+| --- | --- |
+| `doubao-seedance-2-5-flash-261115` | `480p`, `720p` |
+| `doubao-seedance-2-6-261215` | `720p`, `1080p`, `4k` |
+| `doubao-seedance-2-6-flash-261215` | `480p`, `720p`, `1080p` |
+
 Seedream 模型有 `doubao-seedream-5-5-261028`、`doubao-seedream-5-0-pro-260628`、`doubao-seedream-5-0-flash-260915`、`doubao-seedream-5-0-lite-260128`、`doubao-seedream-5-0-260128`、`doubao-seedream-4-5-251128` 和 `doubao-seedream-4-0-250828`。
 
 要在 `/v1/videos` 复用草稿，请在 `metadata.content` 数组中加入 `{"type":"draft_task","draft_task":{"id":"<gateway_task_id>"}}`，其中 `id` 填网关返回的任务 ID。请求会使用创建草稿的渠道。使用 multipart 提交时，把 `metadata` 写成 JSON 字符串。
@@ -38,9 +47,9 @@ Responses 的结果里带有网关提供的视频或图片链接。后台调用�
 
 Seedance 模型的计价字段如下。
 
-- “计费 Token 单价”按 Token 数计费。任务开始时，网关按时长和分辨率估算 Token 数。时长为 `-1` 或未填写时按该模型最长的视频预扣：Seedance 1.0 和 1.5 pro 为 12 秒，Seedance 2.0 为 15 秒，Seedance 2.5 为 30 秒。视频生成后按方舟返回的 Token 数结算。
-- “输出视频分辨率”可以给模型支持的每档分辨率分别设置价格。分辨率取自 `metadata.resolution` 或 `size`，都没有时按 `1080p` 预扣（Seedance 2.0 fast 和 mini 按 `720p`），完成后按方舟返回的分辨率结算。
-- “参考视频输入”可以给有、无参考视频的请求分别设置价格，适用于 Seedance 2.0 和 2.5。
+- “计费 Token 单价”按 Token 数计费。任务开始时，网关按时长和分辨率估算 Token 数。时长为 `-1` 或未填写时按该模型最长的视频预扣：Seedance 1.0 和 1.5 pro 为 12 秒，Seedance 2.0 为 15 秒，Seedance 2.5 和 2.6 系列（含 Flash）为 30 秒。视频生成后按方舟返回的 Token 数结算。
+- “输出视频分辨率”可以给模型支持的每档分辨率分别设置价格。分辨率取自 `metadata.resolution` 或 `size`，都没有时按 `1080p` 预扣（Seedance 2.0 fast、2.0 mini 和 2.5 Flash 按 `720p`），完成后按方舟返回的分辨率结算。
+- “参考视频输入”可以给有、无参考视频的请求分别设置价格，适用于 Seedance 2.x 全系列。
 - “是否生成音频”可以给有声、无声视频分别设置价格，适用于 Seedance 1.5 pro。默认按有声计，请求把 `generate_audio` 设为 `false` 时按无声计。
 
 Seedream 模型的计价字段如下。
@@ -72,8 +81,8 @@ curl -o video.mp4 https://your-gateway.example.com/v1/videos/{task_id}/content \
 
 ## 限制
 
-- Seedance 1.0、1.5 pro 和 2.5 支持 `480p`、`720p` 和 `1080p`，Seedance 2.0 另外支持 `4k`，Seedance 2.0 fast 和 mini 支持 `480p` 和 `720p`。请求其他分辨率会被拒绝。
-- 时长设为 `-1` 时，Seedance 1.5 pro、2.0 和 2.5 会自己决定视频长度。
+- Seedance 1.0、1.5 pro 和 2.5 支持 `480p`、`720p` 和 `1080p`，Seedance 2.0 另外支持 `4k`，Seedance 2.0 fast 和 mini 支持 `480p` 和 `720p`。2.5 Flash 和两款 2.6 模型的分辨率见上表。请求不支持的档位会被拒绝。
+- 时长设为 `-1` 时，Seedance 1.5 pro 和 2.x 系列会自己决定视频长度。
 - `/v1/videos` 的参考素材必须是 URL，上传文件会被拒绝。
 - 在 OpenAI Images API 上，`n` 只能为 1，需要多张图时用 `sequential_image_generation`。这个接口不支持流式返回和 `mask`。
 - Seedream 5.0 pro 和 flash 生成透明背景（`background: "transparent"`）时，必须恰好有一张参考图。Seedream 5.5 没有这个限制，还可以传 `background: "auto"`。透明背景图片不能使用 `output_format: "jpeg"`。
